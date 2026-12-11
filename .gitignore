@@ -1,0 +1,18 @@
+# data and training outputs are large or can be regenerated
+data/
+runs/
+runs_smoke/
+mlruns/
+mlruns_smoke/
+outputs_smoke/
+mlflow_smoke.db
+*.pt
+*.cache
+
+# Keep these for the report: outputs/ (tables, figures, json) and mlflow.db (MLflow evidence).
+
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.DS_Store
+.venv/
