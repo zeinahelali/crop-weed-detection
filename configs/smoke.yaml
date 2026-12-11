@@ -1,0 +1,29 @@
+# Tiny settings to check that the whole pipeline runs (minutes on a CPU).
+# Results are meaningless. Usage: python pipeline.py all --config configs/smoke.yaml
+base: config.yaml
+
+paths:
+  raw_dir: data/raw_synthetic
+  processed_dir: data/processed_smoke
+  outputs_dir: outputs_smoke
+  runs_dir: runs_smoke
+
+train:
+  imgsz: 128
+  epochs: 2
+  batch: 8
+  patience: 5
+  workers: 0
+  device: cpu
+  seeds: [0, 1]
+
+tuning:
+  epochs: 1
+  grid:
+    lr0: [0.01, 0.005]
+
+mlflow:
+  tracking_db: mlflow_smoke.db
+  artifacts_dir: mlruns_smoke
+  experiment: crop-weed-detection-smoke
+  registered_model: crop-weed-detector-smoke

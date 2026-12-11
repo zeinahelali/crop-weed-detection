@@ -1,0 +1,63 @@
+{
+  "seed": 42,
+  "leakage_checks": {
+    "train-val": {
+      "shared_images": 0,
+      "shared_md5": 0,
+      "shared_groups": 0,
+      "min_phash_distance": 12
+    },
+    "train-test": {
+      "shared_images": 0,
+      "shared_md5": 0,
+      "shared_groups": 0,
+      "min_phash_distance": 14
+    },
+    "val-test": {
+      "shared_images": 0,
+      "shared_md5": 0,
+      "shared_groups": 0,
+      "min_phash_distance": 18
+    }
+  },
+  "splits": {
+    "train": {
+      "images": 1042,
+      "share": 0.802,
+      "boxes": {
+        "crop": 950,
+        "weed": 688
+      },
+      "categories": {
+        "weed_only": 533,
+        "crop_only": 508,
+        "crop+weed": 1
+      }
+    },
+    "val": {
+      "images": 142,
+      "share": 0.109,
+      "boxes": {
+        "crop": 114,
+        "weed": 106
+      },
+      "categories": {
+        "weed_only": 84,
+        "crop_only": 58
+      }
+    },
+    "test": {
+      "images": 116,
+      "share": 0.089,
+      "boxes": {
+        "crop": 148,
+        "weed": 66
+      },
+      "categories": {
+        "crop_only": 67,
+        "weed_only": 48,
+        "crop+weed": 1
+      }
+    }
+  }
+}

@@ -1,0 +1,95 @@
+# Main configuration for the full experiment.
+# Every script reads this file, so all settings live in one place.
+
+project_name: crop-weed-detection
+
+paths:
+  raw_dir: data/raw            # where the Kaggle dataset is unzipped
+  processed_dir: data/processed  # train/val/test copies made by the split step
+  outputs_dir: outputs         # reports, tables and figures
+  runs_dir: runs               # Ultralytics training folders (weights, plots)
+
+classes: [crop, weed]          # class 0 = crop (sesame), class 1 = weed
+
+# ---------------------------------------------------------------- A. Data audit
+audit:
+  phash_threshold: 6     # two images with a perceptual-hash distance <= 6 are near-duplicates
+  border_fraction: 0.05  # used later by XAI to test for an image-border shortcut
+  small_box_px: 32       # COCO definition: an object smaller than 32x32 pixels is "small"
+
+# ---------------------------------------------------------------- B. Split first
+split:
+  seed: 42
+  test_fraction: 0.10
+  val_fraction: 0.10
+
+# ---------------------------------------------------------------- Training (shared by every model)
+train:
+  imgsz: 512
+  epochs: 60
+  batch: 16
+  patience: 20      # early stopping on the VALIDATION set
+  workers: 2
+  device: null      # null = let Ultralytics pick (GPU if available)
+  seeds: [0, 1, 2]  # each final model is trained 3 times -> mean +- std
+
+# ---------------------------------------------------------------- E. Tuning (validation set only)
+tuning:
+  seed: 0
+  epochs: 30
+  # The optimizer must be named: with Ultralytics' default `optimizer=auto`, the lr0 you
+  # give is IGNORED and a learning rate is picked automatically. These fixed settings
+  # are used by the tuned models in both tuning and final training.
+  fixed:
+    optimizer: AdamW
+  grid:             # every combination is tried for models with tune: true
+    lr0: [0.002, 0.001]
+    mosaic: [1.0, 0.5]
+
+# ---------------------------------------------------------------- D/E. Models
+models:
+  baseline_yolov8n:           # D. Baseline: default settings, never tuned
+    role: baseline
+    weights: yolov8n.pt
+    tune: false
+  yolo11n:                    # E. Main model 1: newer standard detector
+    role: main
+    weights: yolo11n.pt
+    tune: true
+  yolo11n_cbam_p2:            # E. Main model 2: our proposed model
+    role: main
+    cfg: models/yolo11n-cbam-p2.yaml
+    weights: yolo11n.pt       # backbone weights are transferred from COCO-pretrained YOLO11n
+    tune: true
+
+# Optional ablation models (run with: python pipeline.py ablation)
+ablation_models:
+  yolo11n_cbam:
+    role: ablation
+    cfg: models/yolo11n-cbam.yaml
+    weights: yolo11n.pt
+    params_from: yolo11n_cbam_p2   # same tuned settings as the full model, for a fair ablation
+  yolo11n_p2:
+    role: ablation
+    cfg: models/yolo11n-p2.yaml
+    weights: yolo11n.pt
+    params_from: yolo11n_cbam_p2
+
+# ---------------------------------------------------------------- F. Test
+test:
+  conf: 0.25        # confidence threshold for the error analysis
+  iou_match: 0.5    # a prediction is correct if IoU with a ground-truth box >= 0.5
+  gallery_size: 12
+
+# ---------------------------------------------------------------- MLflow
+mlflow:
+  tracking_db: mlflow.db           # SQLite file: needed for the Model Registry
+  artifacts_dir: mlruns
+  experiment: crop-weed-detection
+  registered_model: crop-weed-detector
+
+# ---------------------------------------------------------------- G. XAI
+xai:
+  method: EigenCAM
+  n_local_examples: 3     # correct and wrong examples shown in the local view
+  noise_std: 0.02         # sanity check 2: stability under small noise

@@ -1,0 +1,40 @@
+{
+  "n_images_found": 1300,
+  "n_usable_images": 1300,
+  "image_sizes": [
+    {
+      "width": 512,
+      "height": 512,
+      "count": 1300
+    }
+  ],
+  "missing_label_files": 0,
+  "empty_label_files": 0,
+  "invalid_label_lines": 0,
+  "unreadable_images": 0,
+  "exact_duplicates_removed": 0,
+  "near_duplicate_groups (size>1)": 344,
+  "images_in_near_duplicate_groups": 882,
+  "boxes_per_class": {
+    "crop": 1212,
+    "weed": 860
+  },
+  "images_per_category": {
+    "weed_only": 665,
+    "crop_only": 633,
+    "crop+weed": 2
+  },
+  "boxes_per_image": {
+    "mean": 1.593846153846154,
+    "median": 1.0,
+    "max": 19
+  },
+  "small_boxes_per_class (<32px^2)": {
+    "crop": 72,
+    "weed": 0
+  },
+  "median_box_side_px_per_class": {
+    "crop": 238.1,
+    "weed": 275.6
+  }
+}
