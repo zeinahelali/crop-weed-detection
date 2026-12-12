@@ -1,0 +1,12 @@
+{
+  "yolo11n": {
+    "optimizer": "AdamW",
+    "lr0": 0.001,
+    "mosaic": 0.5
+  },
+  "yolo11n_cbam_p2": {
+    "optimizer": "AdamW",
+    "lr0": 0.001,
+    "mosaic": 1.0
+  }
+}
