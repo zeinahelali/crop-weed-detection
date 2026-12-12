@@ -1,0 +1,67 @@
+{
+  "method": "EigenCAM (first principal component of backbone activations)",
+  "model": "yolo11n",
+  "weights": "/content/drive/MyDrive/crop-weed-detection/mlruns/models/m-c25d2f38bf5e433b8a5e5a07d30fabdb/artifacts/artifacts/best.pt",
+  "layer": "10 (C2PSA), the last backbone layer",
+  "global_view": {
+    "crop": {
+      "mean_attention_share": 0.6257002230404931,
+      "mean_enrichment": 1.116788713080889,
+      "images": 68
+    },
+    "weed": {
+      "mean_attention_share": 0.4063650877880199,
+      "mean_enrichment": 1.3490315291747121,
+      "images": 49
+    },
+    "background": {
+      "mean_attention_share": 0.46155601739883423,
+      "mean_enrichment": 0.9176342469864033,
+      "images": 116
+    },
+    "border": {
+      "mean_attention_share": 0.16207295656204224,
+      "mean_enrichment": 0.8405835728280009,
+      "images": 116
+    }
+  },
+  "domain_checks": [
+    "crop boxes receive 1.12x the attention their area alone would get (focus on plants, as expected).",
+    "weed boxes receive 1.35x the attention their area alone would get (focus on plants, as expected).",
+    "Background enrichment 0.92: soil gets less attention than its size, as expected.",
+    "Border enrichment 0.84: no sign of an image-border shortcut."
+  ],
+  "sanity_checks": {
+    "model_randomisation": {
+      "mean_spearman_with_original": 0.029087805042593073,
+      "expectation": "low (< 0.5): the map depends on the learned weights",
+      "passed": true
+    },
+    "stability_under_noise": {
+      "noise_std": 0.02,
+      "brightness_factor": 1.05,
+      "mean_spearman_with_original": 0.8619901845840346,
+      "expectation": "high (> 0.8): tiny changes to the image do not change the explanation",
+      "passed": true
+    },
+    "images_used": 30
+  },
+  "local_examples": {
+    "correct": [
+      "agri_0_8585.jpeg",
+      "agri_0_4540.jpeg",
+      "agri_0_4276.jpeg"
+    ],
+    "errors": [
+      "agri_0_1852.jpeg",
+      "agri_0_7779.jpeg",
+      "agri_0_4002.jpeg"
+    ]
+  },
+  "limits": [
+    "EigenCAM is class-agnostic: it shows the dominant pattern in the backbone, not why one box was called crop or weed.",
+    "The map comes from one layer at stride 32 (16 x 16 cells at 512 px), so it is coarse and cannot resolve very small weeds.",
+    "An explanation shows what the model used, not whether the decision was right.",
+    "Attention on a plant does not prove the model uses plant shape; it may use colour or texture inside the box."
+  ]
+}
