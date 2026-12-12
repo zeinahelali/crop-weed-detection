@@ -1,0 +1,4 @@
+version,alias,model_key,seed,val_mAP50_95,test_mAP50_95,run_id
+3,,yolo11n_cbam_p2,1,0.5654,0.5607,efdb6e3317f94d94ababe80acd9108ba
+2,challenger,baseline_yolov8n,2,0.5778,0.5428,a5b92a0ab2d54fd9a1fba94ef79b0bdd
+1,champion,yolo11n,1,0.5897,0.5518,96b820f431614ee7802a8c5c31972342
