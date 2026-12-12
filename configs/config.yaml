@@ -13,7 +13,7 @@ classes: [crop, weed]          # class 0 = crop (sesame), class 1 = weed
 
 # ---------------------------------------------------------------- A. Data audit
 audit:
-  phash_threshold: 6     # two images with a perceptual-hash distance <= 6 are near-duplicates
+  phash_threshold: 10     # two images with a perceptual-hash distance <= 6 are near-duplicates
   border_fraction: 0.05  # used later by XAI to test for an image-border shortcut
   small_box_px: 32       # COCO definition: an object smaller than 32x32 pixels is "small"
 
