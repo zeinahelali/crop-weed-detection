@@ -62,7 +62,7 @@ outputs/                   reports, tables and figures produced by the pipeline 
    ```python
    from google.colab import drive; drive.mount("/content/drive")
    %cd /content/drive/MyDrive
-   !git clone https://github.com/<your-account>/crop-weed-detection.git
+   !git clone https://github.com/zeinahelali/crop-weed-detection.git
    ```
 2. Open the notebooks from Drive in order: **01 → 02 → 03 → 04**. Set *Runtime → Change runtime
    type → T4 GPU* for notebooks 02–04. The first cell of each notebook installs the requirements.
@@ -96,7 +96,7 @@ python pipeline.py all --config configs/smoke.yaml
 **A. Data audit** (`outputs/audit/`). Reads every image and label. Reports unreadable images,
 missing, empty or invalid label lines, boxes per class, boxes per image and box sizes (including
 objects under 32 × 32 px). It finds **exact duplicates** (same MD5 hash), which are removed, and
-**near-duplicates** (perceptual hash within 6 bits), which are joined into groups. The dataset has
+**near-duplicates** (perceptual hash within 10 bits), which are joined into groups. The dataset has
 no patients or subjects; repeated photos are its leakage risk. Check `near_duplicate_examples.png`
 by eye.
 
@@ -178,4 +178,65 @@ Each member commits their own work from their own GitHub account. Our split:
 
 ## Results
 
-*Fill in after running notebooks 02 and 03 (copy from `outputs/test/test_summary.md`).*
+Full tables: `outputs/final/val_summary.csv` (validation), `outputs/test/test_summary.md` (test),
+`outputs/test/error_analysis/` and `outputs/xai/`. MLflow screenshots are in `mlflow_screenshots/`.
+
+### Data and split
+1,300 images, no unreadable images or invalid labels, 0 exact duplicates, 344 near-duplicate groups
+(882 images). Split: train 1,042 / validation 142 / test 116 images. No image, hash or group is
+shared between splits; the smallest perceptual-hash distances between splits are 12, 14 and 18
+(above the threshold of 10).
+
+### Validation (mean ± std over seeds 0, 1, 2), used for model selection
+
+| Model | Role | mAP@0.5 | mAP@0.5:0.95 | Precision | Recall |
+|---|---|---|---|---|---|
+| YOLO11n (tuned) | main | 0.894 ± 0.006 | **0.587 ± 0.004** | 0.872 | 0.832 |
+| YOLOv8n | baseline | 0.871 ± 0.009 | 0.567 ± 0.012 | 0.846 | 0.821 |
+| YOLO11n + CBAM + P2 (ours) | main | 0.878 ± 0.001 | 0.561 ± 0.005 | 0.893 | 0.793 |
+
+Tuned settings (AdamW): YOLO11n lr0 0.001, mosaic 0.5; ours lr0 0.001, mosaic 1.0.
+
+### Test set, used once (mean ± std over seeds 0, 1, 2)
+
+| Model | Precision | Recall | mAP@0.5 | mAP@0.5:0.95 | AP@0.5 crop | AP@0.5 weed | Params (M) | GFLOPs |
+|---|---|---|---|---|---|---|---|---|
+| YOLO11n | 0.859 ± 0.002 | 0.686 ± 0.009 | 0.805 ± 0.009 | **0.554 ± 0.004** | 0.779 ± 0.012 | 0.831 ± 0.010 | 2.61 | 4.2 |
+| YOLO11n + CBAM + P2 (ours) | 0.847 ± 0.023 | **0.706 ± 0.022** | **0.814 ± 0.022** | 0.545 ± 0.017 | **0.789 ± 0.020** | **0.840 ± 0.027** | 2.73 | 6.7 |
+| YOLOv8n (baseline) | 0.857 ± 0.068 | 0.665 ± 0.040 | 0.794 ± 0.018 | 0.540 ± 0.013 | 0.774 ± 0.020 | 0.814 ± 0.019 | 3.14 | 5.6 |
+
+Both main models beat the baseline on test mAP@0.5:0.95 and recall. YOLO11n is the best and most
+stable model on mAP@0.5:0.95, with the fewest parameters and FLOPs. Our model has the highest recall
+and mAP@0.5, but it varies more between seeds and costs about 60 % more GFLOPs, so its gain is
+within the seed-to-seed spread.
+
+### Model Registry (`crop-weed-detector`)
+
+| Version | Alias | Model | Seed | Val mAP@0.5:0.95 | Test mAP@0.5:0.95 |
+|---|---|---|---|---|---|
+| 1 | `champion` | YOLO11n | 1 | 0.590 | 0.552 |
+| 2 | `challenger` | YOLOv8n baseline | 2 | 0.578 | 0.543 |
+| 3 | – | YOLO11n + CBAM + P2 | 1 | 0.565 | 0.561 |
+
+The aliases follow the validation ranking. Version 3 scores higher on test, but the champion is
+not switched on test results, to keep the test set out of model selection.
+
+### Error analysis (champion, conf ≥ 0.25, IoU ≥ 0.5)
+Of 214 test objects, 160 were found with the correct class. 45 were missed (32 crop, 13 weed),
+there were 67 false alarms (47 crop, 20 weed) and 9 crop/weed mix-ups (8 crop called weed,
+1 weed called crop). Small objects were missed far more often (0.60, but only 5 small objects)
+than the rest (0.20). 75 of 116 test images had no error. Most errors are in dense scenes with many
+overlapping seedlings.
+
+### Explainability (EigenCAM on the champion's last backbone layer, C2PSA)
+Attention enrichment (share of attention ÷ share of area): weed boxes 1.35, crop boxes 1.12,
+background soil 0.92, image border 0.84. The model looks at the plants more than at soil, and there
+is no border shortcut. Sanity checks pass: with random weights the map changes (Spearman ρ = 0.03,
+needs < 0.5); with small noise and a brightness change it stays stable (ρ = 0.86, needs > 0.8).
+Limits: EigenCAM is class-agnostic and coarse (stride 32), and it shows what the model used, not
+whether the decision was right.
+
+### Notes
+* Training used 60 epochs (tuning: 30) because of the limited GPU time on Colab.
+* Some runs in the MLflow table are marked FAILED or RUNNING. These are runs interrupted by Colab
+  disconnects; they were rerun, and only the finished runs are used in the results.
