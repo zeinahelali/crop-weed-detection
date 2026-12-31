@@ -1,0 +1,35 @@
+{
+  "registered_model": "crop-weed-detector",
+  "champion": "yolo11n",
+  "challenger": "baseline_yolov8n",
+  "versions": {
+    "yolo11n": {
+      "version": 1,
+      "run_id": "96b820f431614ee7802a8c5c31972342",
+      "model_key": "yolo11n",
+      "seed": "1",
+      "rank_on_validation": "1",
+      "val_mAP50_95": "0.5897",
+      "test_mAP50_95": "0.5518"
+    },
+    "baseline_yolov8n": {
+      "version": 2,
+      "run_id": "a5b92a0ab2d54fd9a1fba94ef79b0bdd",
+      "model_key": "baseline_yolov8n",
+      "seed": "2",
+      "rank_on_validation": "2",
+      "val_mAP50_95": "0.5778",
+      "test_mAP50_95": "0.5428"
+    },
+    "yolo11n_cbam_p2": {
+      "version": 3,
+      "run_id": "efdb6e3317f94d94ababe80acd9108ba",
+      "model_key": "yolo11n_cbam_p2",
+      "seed": "1",
+      "rank_on_validation": "3",
+      "val_mAP50_95": "0.5654",
+      "test_mAP50_95": "0.5607"
+    }
+  },
+  "note": null
+}

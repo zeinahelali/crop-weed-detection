@@ -1,0 +1,8 @@
+{
+  "criterion": "mean validation mAP50-95 over seeds",
+  "ranking": [
+    "yolo11n",
+    "baseline_yolov8n",
+    "yolo11n_cbam_p2"
+  ]
+}
