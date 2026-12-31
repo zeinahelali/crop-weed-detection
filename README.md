@@ -129,16 +129,24 @@ objects, and saves galleries of the worst and best test images.
 `challenger`. The champion is never switched based on test results. If the test ranking differs,
 it is reported in `outputs/registry/registry.json`.
 
-**G. Explainability** (`outputs/xai/`). EigenCAM on the last backbone layer of the champion, loaded
-from `models:/crop-weed-detector@champion`.
-* *Global view:* the share of attention on crop boxes, weed boxes, soil and a 5 % image border,
-  divided by their share of the image area ("enrichment"), plus the average map, to spot position
-  bias or a border shortcut.
-* *Local view:* correct and wrong test images, with ground truth, predictions and the map.
-* *Sanity checks:* (1) random weights should change the map (Spearman ρ < 0.5); (2) small noise
-  and a 5 % brightness change should not (ρ > 0.8).
-* *Limits:* EigenCAM is class-agnostic and coarse (stride 32), and it shows what the model used,
-  not whether the decision was right.
+**G. Explainability** (`outputs/xai/`, version 2). EigenCAM on the champion, loaded from
+`models:/crop-weed-detector@champion`, at the neck feature map that feeds the stride-8 detection head
+(64 × 64 grid at 512 px). A principal component has no natural sign, so each map is oriented with the
+model's own detections (the side that is stronger inside the predicted boxes is shown as attention).
+* *Global view:* attention on crop plant pixels, weed plant pixels (found with the Excess Green index),
+  the soil inside the boxes, the area outside the boxes and a 5 % image border, divided by their share
+  of the image area ("enrichment"), plus the average map, to spot position bias or a border shortcut.
+* *Local view:* correct and wrong test images, with plant outlines on the map, and the version-1 map
+  beside it for comparison.
+* *Sanity checks:* (1) random weights should change the map (mean |ρ| < 0.5); (2) small noise and a 5 %
+  brightness change should not (ρ > 0.8); (3) deletion: hiding the 20 % most-attended area should lower
+  the detector's confidence more than hiding a random 20 %.
+* *Limits:* EigenCAM is class-agnostic, the sign is defined relative to the model's detections, the map
+  is coarser than thin leaves, and it shows what the model used, not whether the decision was right.
+
+*Version 1* used the last backbone layer (16 × 16) and set the sign by the mean activation strength.
+On cracked soil that often picked the soil side, so the maps showed the soil around the plants instead
+of the plants. Version 2 fixes this; see the paper's "Correction of an earlier analysis".
 
 ## MLflow
 
@@ -228,13 +236,14 @@ there were 67 false alarms (47 crop, 20 weed) and 9 crop/weed mix-ups (8 crop ca
 than the rest (0.20). 75 of 116 test images had no error. Most errors are in dense scenes with many
 overlapping seedlings.
 
-### Explainability (EigenCAM on the champion's last backbone layer, C2PSA)
-Attention enrichment (share of attention ÷ share of area): weed boxes 1.35, crop boxes 1.12,
-background soil 0.92, image border 0.84. The model looks at the plants more than at soil, and there
-is no border shortcut. Sanity checks pass: with random weights the map changes (Spearman ρ = 0.03,
-needs < 0.5); with small noise and a brightness change it stays stable (ρ = 0.86, needs > 0.8).
-Limits: EigenCAM is class-agnostic and coarse (stride 32), and it shows what the model used, not
-whether the decision was right.
+### Explainability (EigenCAM v2 on the champion, layer 16, C3k2, stride 8)
+Median enrichment (attention share ÷ area share): crop plant pixels 2.62, weed plant pixels 2.26, soil
+inside the boxes 0.58, outside the boxes 0.77, image border 0.93. Inside the boxes, plant pixels get
+4.4 times the attention of the surrounding soil (more than the soil in 88 % of test images): the model
+looks at the plants themselves, and there is no border shortcut. In dense seedling scenes it attends to
+almost every seedling, so its errors there come from weak features, not from ignoring the plants.
+Sanity checks pass: random weights |ρ| = 0.11 (< 0.5); noise and brightness ρ = 0.95 (> 0.8); deletion:
+hiding the top 20 % of attention lowers detection confidence by 45 %, a random 20 % by 5 %.
 
 ### Notes
 * Training used 60 epochs (tuning: 30) because of the limited GPU time on Colab.

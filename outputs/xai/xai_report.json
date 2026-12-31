@@ -1,47 +1,81 @@
 {
-  "method": "EigenCAM (first principal component of backbone activations)",
+  "version": 2,
+  "method": "EigenCAM (first principal component of layer activations), sign set by the model's detections",
   "model": "yolo11n",
   "weights": "/content/drive/MyDrive/crop-weed-detection/mlruns/models/m-c25d2f38bf5e433b8a5e5a07d30fabdb/artifacts/artifacts/best.pt",
-  "layer": "10 (C2PSA), the last backbone layer",
+  "layer": "16 (C3k2), neck output feeding the highest-resolution detection head",
+  "version_1_layer": "10 (C2PSA), last backbone layer",
+  "orientation": {
+    "by_model_detections": 113,
+    "by_activation_strength": 3,
+    "maps_turned_around_vs_v1": 24,
+    "images": 116
+  },
   "global_view": {
-    "crop": {
-      "mean_attention_share": 0.6257002230404931,
-      "mean_enrichment": 1.116788713080889,
+    "crop plants": {
+      "mean_attention_share": 0.5804684030659059,
+      "median_enrichment": 2.6156670343455177,
+      "mean_enrichment": 2.7331023962420367,
       "images": 68
     },
-    "weed": {
-      "mean_attention_share": 0.4063650877880199,
-      "mean_enrichment": 1.3490315291747121,
+    "weed plants": {
+      "mean_attention_share": 0.18805547709082615,
+      "median_enrichment": 2.2642722780240208,
+      "mean_enrichment": 2.20215632089013,
       "images": 49
     },
-    "background": {
-      "mean_attention_share": 0.46155601739883423,
-      "mean_enrichment": 0.9176342469864033,
+    "soil inside boxes": {
+      "mean_attention_share": 0.18650664389133453,
+      "median_enrichment": 0.5758355573275764,
+      "mean_enrichment": 0.7619507934509611,
+      "images": 116
+    },
+    "outside boxes": {
+      "mean_attention_share": 0.39378154277801514,
+      "median_enrichment": 0.7652982478758874,
+      "mean_enrichment": 0.699642666454658,
       "images": 116
     },
     "border": {
-      "mean_attention_share": 0.16207295656204224,
-      "mean_enrichment": 0.8405835728280009,
+      "mean_attention_share": 0.17970110476016998,
+      "median_enrichment": 0.9312940828782843,
+      "mean_enrichment": 0.9320109937913753,
       "images": 116
     }
   },
+  "plant_vs_surrounding_soil": {
+    "median_ratio": 4.362409830093384,
+    "share_of_images_above_1": 0.8793103448275862,
+    "images": 116,
+    "meaning": "mean attention on plant pixels / mean attention on the soil inside the same boxes; above 1 = the model looks at the plant itself more than at its surroundings"
+  },
   "domain_checks": [
-    "crop boxes receive 1.12x the attention their area alone would get (focus on plants, as expected).",
-    "weed boxes receive 1.35x the attention their area alone would get (focus on plants, as expected).",
-    "Background enrichment 0.92: soil gets less attention than its size, as expected.",
-    "Border enrichment 0.84: no sign of an image-border shortcut."
+    "crop plant pixels receive 2.62x (median) the attention their area alone would get (the model looks at the plants).",
+    "weed plant pixels receive 2.26x (median) the attention their area alone would get (the model looks at the plants).",
+    "Inside the boxes, plant pixels get 4.36x the attention of the surrounding soil (median over images; above 1 in 88% of images): the focus is on the plant, not its surroundings.",
+    "Area outside the boxes: enrichment 0.77 (less than its size, as expected).",
+    "Border enrichment 0.93: no sign of an image-border shortcut.",
+    "Map orientation: 113 of 116 maps oriented by the model's detections; 24 maps are the reverse of the version-1 map."
   ],
   "sanity_checks": {
     "model_randomisation": {
-      "mean_spearman_with_original": 0.029087805042593073,
+      "mean_abs_spearman_with_original": 0.11145365545573145,
       "expectation": "low (< 0.5): the map depends on the learned weights",
       "passed": true
     },
     "stability_under_noise": {
       "noise_std": 0.02,
       "brightness_factor": 1.05,
-      "mean_spearman_with_original": 0.8619901845840346,
+      "mean_spearman_with_original": 0.9523283275875156,
       "expectation": "high (> 0.8): tiny changes to the image do not change the explanation",
+      "passed": true
+    },
+    "deletion": {
+      "hidden_fraction": 0.2,
+      "mean_confidence_drop_top_attention": 0.4548594511567343,
+      "mean_confidence_drop_random": 0.05117780208184038,
+      "images": 30,
+      "expectation": "hiding the most-attended regions lowers the detector's total confidence more than hiding random regions",
       "passed": true
     },
     "images_used": 30
@@ -58,10 +92,16 @@
       "agri_0_4002.jpeg"
     ]
   },
+  "what_changed_from_version_1": [
+    "Sign of the map chosen with the model's detections instead of the mean activation strength (version 1 often showed the soil side).",
+    "Layer: neck output feeding the stride-8 head (64 x 64 grid) instead of the last backbone layer (16 x 16 grid).",
+    "Attention measured on plant pixels (Excess Green) and on the soil inside boxes separately, instead of on whole boxes.",
+    "Added a deletion test of faithfulness."
+  ],
   "limits": [
-    "EigenCAM is class-agnostic: it shows the dominant pattern in the backbone, not why one box was called crop or weed.",
-    "The map comes from one layer at stride 32 (16 x 16 cells at 512 px), so it is coarse and cannot resolve very small weeds.",
-    "An explanation shows what the model used, not whether the decision was right.",
-    "Attention on a plant does not prove the model uses plant shape; it may use colour or texture inside the box."
+    "EigenCAM is class-agnostic: it shows the dominant pattern in the layer, not why one box was called crop or weed.",
+    "The sign convention uses the model's own detections, so the map is defined relative to what the model found; images without detections use the version-1 rule.",
+    "Even at stride 8 the map is coarser than thin weed leaves; the plant mask (Excess Green) can also include unlabeled green plants.",
+    "An explanation shows what the model used, not whether the decision was right."
   ]
 }
